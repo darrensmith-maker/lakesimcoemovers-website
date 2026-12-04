@@ -8,7 +8,7 @@
   const EMAIL = document.body.dataset.email || '';
   // Once the site is live, put the form's web address here (a Google Apps Script web app)
   // and requests go straight to Darren. Left empty, each form hands the visitor a ready-made email.
-  const FORM_ENDPOINT = '';
+  const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxXOzOgDDpIr37UhIRr6WV6eT5K1lMBSxUvBD8CCoKb7kSTaZzuP5KAjXFWuqEfKpGb/exec';
 
   const root = document.documentElement;
   const store = {
@@ -343,7 +343,10 @@
       submit.disabled = true;
       submit.textContent = 'Sending…';
       try {
-        await fetch(FORM_ENDPOINT, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ form: form.id, ...d, summary: kind.summary(d, form) }) });
+        // The script answers {"ok":true} once the email to Darren is sent; anything else falls back to the ready-made email.
+        const res = await fetch(FORM_ENDPOINT, { method: 'POST', body: JSON.stringify({ form: form.id, ...d, summary: kind.summary(d, form) }) });
+        const out = await res.json();
+        if (!out || out.ok !== true) throw new Error('form not delivered');
         showThanks(d);
       } catch (err) {
         showEmail(d, true);
